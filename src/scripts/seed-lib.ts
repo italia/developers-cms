@@ -36,10 +36,16 @@ async function readBody(res: Response): Promise<any> {
   }
 }
 
+// Throws on an error status: callers page through `docs`, and an error body has none, so a wrong
+// API key would otherwise look like an empty collection.
 export async function targetGet(path: string): Promise<any> {
   const { url } = requireTargetConfig()
   const res = await fetch(`${url}${path}`, { headers: AUTH() })
-  return readBody(res)
+  const data = await readBody(res)
+  if (!res.ok) {
+    throw new Error(`GET ${path}: ${res.status} ${JSON.stringify(data?.errors ?? data)}`)
+  }
+  return data
 }
 
 export async function targetPost(path: string, body: object): Promise<{ ok: boolean; status: number; data: any }> {
